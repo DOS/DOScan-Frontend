@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Blockscout
 
 import { Flex, Text } from '@chakra-ui/react';
-import { useRouter } from 'next/router';
 import React, { useMemo, useCallback, useEffect, useState } from 'react';
 import { isAddress } from 'viem';
 import type { PublicClient } from 'viem';
@@ -14,10 +13,11 @@ import useWeb3Wallet from 'src/features/connect-wallet/hooks/useWallet';
 import essentialDappsChainsConfig from 'src/features/marketplace/chains-config/essential-dapps';
 
 import config from 'src/config';
-import * as mixpanel from 'src/services/mixpanel';
+import * as analytics from 'src/shared/analytics';
 import useIsMobile from 'src/shared/hooks/useIsMobile';
 import getQueryParamString from 'src/shared/router/get-query-param-string';
 import { useQueryParams } from 'src/shared/router/useQueryParams';
+import { useRouter } from 'src/shared/router/useRouter';
 
 import { Button } from 'src/toolkit/chakra/button';
 import { EmptyState } from 'src/toolkit/chakra/empty-state';
@@ -35,18 +35,20 @@ import useCoinBalanceQuery from './hooks/useCoinBalanceQuery';
 const feature = config.features.marketplace;
 const dappConfig = feature.isEnabled ? feature.essentialDapps?.revoke : undefined;
 
-const defaultChainId = (
-  dappConfig?.chains.includes(config.chain.id as string) ?
-    config.chain.id :
-    dappConfig?.chains[0]
-) as string;
+const getDefaultChainId = (): string | undefined => {
+  const chainIds = dappConfig?.chains.filter((chainId) => essentialDappsChainsConfig()?.chains.some((chain) => chain.id === chainId)) ?? [];
+  return config.chain.id && chainIds.includes(config.chain.id) ? config.chain.id : chainIds[0];
+};
 
 const RevokeContent = () => {
   const router = useRouter();
   const { updateQuery } = useQueryParams();
   const chainIdFromQuery: string | undefined = getQueryParamString(router.query.chainId);
   const addressFromQuery = getQueryParamString(router.query.address);
-  const [ selectedChainId, setSelectedChainId ] = useState<Array<string>>([ chainIdFromQuery || defaultChainId ]);
+  const [ selectedChainId, setSelectedChainId ] = useState<Array<string>>(() => {
+    const initialChainId = chainIdFromQuery || getDefaultChainId();
+    return initialChainId ? [ initialChainId ] : [];
+  });
   const { address: connectedAddress } = useAccount();
   const [ searchAddress, setSearchAddress ] = useState(addressFromQuery || '');
   const [ searchInputValue, setSearchInputValue ] = useState('');
@@ -74,7 +76,7 @@ const RevokeContent = () => {
   const handleChainValueChange = useCallback(({ value }: { value: Array<string> }) => {
     setSelectedChainId(value);
     setApprovalsPage(1);
-    mixpanel.logEvent(mixpanel.EventTypes.PAGE_WIDGET, {
+    analytics.logEvent(analytics.EventTypes.PAGE_WIDGET, {
       Type: 'Chain switch',
       Info: value[0],
       Source: 'Revoke essential dapp',
@@ -230,9 +232,6 @@ const RevokeContent = () => {
   );
 };
 
-// Revoke reads the connected account and issues approvals reads/writes through wagmi hooks, so it renders
-// inside a wallet island. The essential-dapp page calls `ensureLoaded()` at mount, so the runtime is
-// already loading when this renders; the fallback reuses the shared content loader until it is ready.
 const Revoke = () => (
   <Web3Boundary fallback={ <ContentLoader/> }>
     <RevokeContent/>
