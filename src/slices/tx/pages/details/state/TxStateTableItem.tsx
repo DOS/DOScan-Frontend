@@ -4,8 +4,10 @@ import { Box } from '@chakra-ui/react';
 import React from 'react';
 
 import type { schemas } from '@blockscout/api-types';
+import type { ClusterChainConfig } from 'src/shared/external-chains/types';
 
 import AddressEntity from 'src/slices/address/components/entity/AddressEntity';
+import { useCurrencyUnits } from 'src/slices/chain/useCurrencyUnits';
 
 import { TableCell, TableRow } from 'src/toolkit/chakra/table';
 
@@ -13,11 +15,13 @@ import { getStateElements } from './utils';
 
 interface Props {
   data: schemas['StateChange'];
+  chainData?: ClusterChainConfig;
   isLoading?: boolean;
 }
 
-const TxStateTableItem = ({ data, isLoading }: Props) => {
-  const { before, after, change, tag, tokenId } = getStateElements(data, isLoading);
+const TxStateTableItem = ({ data, chainData, isLoading }: Props) => {
+  const currencyUnits = useCurrencyUnits();
+  const { before, after, change, tag, tokenId } = getStateElements(data, currencyUnits, isLoading, chainData?.app_config);
 
   return (
     <TableRow>

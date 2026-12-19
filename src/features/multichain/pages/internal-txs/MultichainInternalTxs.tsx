@@ -1,29 +1,32 @@
 // SPDX-License-Identifier: LicenseRef-Blockscout
 
-import { Box } from '@chakra-ui/react';
+import { Flex } from '@chakra-ui/react';
 import React from 'react';
 
 import ActionBar from 'src/shell/page/action-bar/ActionBar';
 import PageTitle from 'src/shell/page/title/PageTitle';
 
-import InternalTxsList from 'src/slices/internal-tx/components/InternalTxsList';
 import InternalTxsTable from 'src/slices/internal-tx/components/InternalTxsTable';
+import InternalTxsZeroValueSwitch from 'src/slices/internal-tx/components/InternalTxsZeroValueSwitch';
 import useInternalTxsQuery from 'src/slices/internal-tx/hooks/useInternalTxsQuery';
 
 import ChainSelect from 'src/features/multichain/components/ChainSelect';
 import { MultichainProvider } from 'src/features/multichain/context';
+import { useChainValue } from 'src/features/multichain/hooks/useChainValue';
 
 import useIsMobile from 'src/shared/hooks/useIsMobile';
 import DataList from 'src/shared/lists/DataList';
 import Pagination from 'src/shared/pagination/Pagination';
 
+import { TableContainerScrollable } from 'src/toolkit/chakra/table';
 import { FilterInput } from 'src/toolkit/components/filters/FilterInput';
 
 const MultichainInternalTxs = () => {
   const isMobile = useIsMobile();
 
-  const { query, searchTerm, onSearchTermChange } = useInternalTxsQuery({ isMultichain: true });
-  const { isError, isPlaceholderData, data, pagination } = query;
+  const { chainValue, chain, onChainValueChange } = useChainValue();
+  const { query, searchTerm, onSearchTermChange } = useInternalTxsQuery({ chain });
+  const { isError, isInitialLoading, data, pagination, isZeroValueShown, onZeroValueToggle } = query;
 
   const filterInput = (
     <FilterInput
@@ -38,34 +41,42 @@ const MultichainInternalTxs = () => {
 
   const chainSelect = (
     <ChainSelect
-      value={ query.chainValue }
-      onValueChange={ query.onChainValueChange }
+      value={ chainValue }
+      onValueChange={ onChainValueChange }
+    />
+  );
+
+  const zeroValueSwitch = (
+    <InternalTxsZeroValueSwitch
+      isChecked={ isZeroValueShown }
+      onChange={ onZeroValueToggle }
+      isLoading={ pagination.isLoading }
+      ml={{ base: '0', lg: 6 }}
     />
   );
 
   const actionBar = (
     <>
       { isMobile && (
-        <Box mb={ 6 }>
+        <Flex mb={ 6 } columnGap={ 2 }>
+          { chainSelect }
           { filterInput }
-        </Box>
+        </Flex>
       ) }
       <ActionBar mt={ -6 } justifyContent="flex-start">
-        { chainSelect }
+        { !isMobile && chainSelect }
         { !isMobile && filterInput }
+        { zeroValueSwitch }
         <Pagination ml="auto" { ...pagination }/>
       </ActionBar>
     </>
   );
 
   const content = data?.items ? (
-    <MultichainProvider chainId={ query.chainValue?.[0] }>
-      <Box hideBelow="lg">
-        <InternalTxsTable data={ data.items } isLoading={ isPlaceholderData } resetKey={ query.queryHash }/>
-      </Box>
-      <Box hideFrom="lg">
-        <InternalTxsList data={ data.items } isLoading={ isPlaceholderData } resetKey={ query.queryHash }/>
-      </Box>
+    <MultichainProvider chainId={ chain?.id }>
+      <TableContainerScrollable>
+        <InternalTxsTable data={ data.items } isLoading={ isInitialLoading } resetKey={ query.queryHash }/>
+      </TableContainerScrollable>
     </MultichainProvider>
   ) : null;
 
@@ -86,6 +97,7 @@ const MultichainInternalTxs = () => {
         actionBar={ actionBar }
         showActionBarIfError
         showActionBarIfEmpty
+        isTransitioning={ query.isTransitioning }
       >
         { content }
       </DataList>
