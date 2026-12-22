@@ -4,10 +4,11 @@ import { chakra, Flex, Text } from '@chakra-ui/react';
 import React from 'react';
 
 import type { CsvExportType } from '../../types/client';
-import type { ClusterChainConfig } from 'src/features/multichain/types/client';
+import type { ClusterChainConfig } from 'src/shared/external-chains/types';
 
 import ChainIcon from 'src/shared/external-chains/ChainIcon';
-import shortenString from 'src/shared/texts/shorten-string';
+
+import { shortenString } from 'src/toolkit/utils/texts';
 
 import getPrefixByFilter from '../../utils/get-prefix-by-filter';
 

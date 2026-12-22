@@ -9,11 +9,10 @@ import useApiQuery from 'src/api/hooks/useApiQuery';
 
 import ActionsMenu from 'src/shell/page/actions-menu/ActionsMenu';
 
+import { useChainConfig } from 'src/slices/chain/useChainConfig';
 import TxEntity from 'src/slices/tx/components/entity/TxEntity';
 import type { TxQuery } from 'src/slices/tx/hooks/useTxQuery';
 
-import AppActionButton from 'src/features/address-metadata/components/AppActionButton';
-import useAppActionData from 'src/features/address-metadata/hooks/useAppActionData';
 import AlternativeExplorers from 'src/features/alternative-explorers/components/AlternativeExplorers';
 import { useMultichainContext } from 'src/features/multichain/context';
 import { TX_INTERPRETATION } from 'src/features/tx-interpretation/blockscout/stubs';
@@ -21,10 +20,14 @@ import TxInterpretation from 'src/features/tx-interpretation/common/components/T
 import { NOVES_TRANSLATE } from 'src/features/tx-interpretation/noves/stubs';
 import { createNovesSummaryObject } from 'src/features/tx-interpretation/noves/utils/createNovesSummaryObject';
 
-import config from 'src/config';
+import * as analytics from 'src/shared/analytics';
 import { TX_ACTIONS_BLOCK_ID } from 'src/shared/detailed-info/DetailedInfoActionsWrapper';
+import { route } from 'src/shared/router/routes';
+import SpriteIcon from 'src/sprite/SpriteIcon';
 
+import { IconButton } from 'src/toolkit/chakra/icon-button';
 import { Link } from 'src/toolkit/chakra/link';
+import { Tooltip } from 'src/toolkit/chakra/tooltip';
 
 type Props = {
   hash: string;
@@ -34,12 +37,10 @@ type Props = {
 
 const TxSubHeading = ({ hash, hasTag, txQuery }: Props) => {
   const multichainContext = useMultichainContext();
-  const feature = multichainContext?.chain?.app_config.features.txInterpretation || config.features.txInterpretation;
+  const feature = useChainConfig().features.txInterpretation;
 
   const hasInterpretationFeature = feature.isEnabled;
   const isNovesInterpretation = hasInterpretationFeature && feature.provider === 'noves';
-
-  const appActionData = useAppActionData(txQuery.data?.to?.hash, !txQuery.isPlaceholderData);
 
   const txInterpretationQuery = useApiQuery('core:tx_interpretation', {
     pathParams: { hash },
@@ -56,6 +57,10 @@ const TxSubHeading = ({ hash, hasTag, txQuery }: Props) => {
       placeholderData: NOVES_TRANSLATE,
     },
   });
+
+  const handleReceiptClick = React.useCallback(() => {
+    analytics.logEvent(analytics.EventTypes.BUTTON_CLICK, { Content: 'Receipt', Source: analytics.PAGE_TYPE_DICT['/tx/[hash]'] });
+  }, []);
 
   const hasNovesInterpretation = isNovesInterpretation &&
     (novesInterpretationQuery.isPlaceholderData || Boolean(novesInterpretationQuery.data?.classificationData.description));
@@ -153,13 +158,24 @@ const TxSubHeading = ({ hash, hasTag, txQuery }: Props) => {
         alignItems="center"
         justifyContent={{ base: 'start', lg: 'space-between' }}
         flexGrow={ 1 }
-        gap={ 3 }
+        gap={ 2 }
         mt={{ base: 3, lg: 0 }}
       >
         { !hasTag && <ActionsMenu isLoading={ isLoading }/> }
-        { appActionData && (
-          <AppActionButton data={ appActionData } txHash={ hash } source="Txn"/>
-        ) }
+        <Tooltip content="Receipt" disableOnMobile>
+          <IconButton
+            asChild
+            aria-label="Receipt"
+            variant="icon_background"
+            boxSize={ 8 }
+            loadingSkeleton={ isLoading }
+            onClick={ handleReceiptClick }
+          >
+            <Link href={ route({ pathname: '/tx/[hash]/receipt', query: { hash } }, multichainContext) } target="_blank">
+              <SpriteIcon name="receipt" boxSize={ 5 }/>
+            </Link>
+          </IconButton>
+        </Tooltip>
         <AlternativeExplorers type="tx" pathParam={ hash } ml="auto"/>
       </Flex>
     </Box>

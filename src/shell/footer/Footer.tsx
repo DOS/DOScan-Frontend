@@ -24,9 +24,9 @@ import SpriteIcon from 'src/sprite/SpriteIcon';
 
 import { Link } from 'src/toolkit/chakra/link';
 import { Skeleton } from 'src/toolkit/chakra/skeleton';
-import { copy } from 'src/toolkit/utils/htmlEntities';
 
 import FooterCookieSettings from './FooterCookieSettings';
+import FooterCopyright from './FooterCopyright';
 import FooterLinkItem from './FooterLinkItem';
 import { getApiVersionUrl } from './get-api-version-url';
 
@@ -68,8 +68,8 @@ const Footer = () => {
     {
       icon: 'brands/pro_api' as const,
       iconSize: '20px',
-      text: 'PRO API',
-      url: 'https://dev.blockscout.com',
+      text: 'Blockscout API',
+      url: 'https://dev.blockscout.com/?utm_source=blockscout&utm_medium=footer',
     },
     {
       icon: 'brands/autoscout' as const,
@@ -93,7 +93,7 @@ const Footer = () => {
       icon: 'social/discord' as const,
       iconSize: '24px',
       text: 'Discord',
-      url: 'https://discord.gg/blockscout',
+      url: 'https://discord.gg/3yAWj8TXV2',
     },
     {
       icon: 'brands/blockscout' as const,
@@ -184,9 +184,7 @@ const Footer = () => {
               <CopyToClipboard text={ onionDomain } tooltipContent="Copy .onion address to clipboard" ml={ 1 }/>
             </HStack>
           ) }
-          <Text>
-            Copyright { copy } Blockscout Limited 2023-{ (new Date()).getFullYear() }
-          </Text>
+          <FooterCopyright/>
         </VStack>
       </Box>
     );
