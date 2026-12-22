@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-Blockscout
 
+import { Flex } from '@chakra-ui/react';
 import React from 'react';
 
 import ActionBar from 'src/shell/page/action-bar/ActionBar';
 
 import InternalTxsTable from 'src/slices/internal-tx/components/InternalTxsTable';
+import InternalTxsZeroValueSwitch from 'src/slices/internal-tx/components/InternalTxsZeroValueSwitch';
 
 import CsvExport from 'src/features/csv-export/components/CsvExport';
 
+import useIsMobile from 'src/shared/hooks/useIsMobile';
 import useIsMounted from 'src/shared/hooks/useIsMounted';
 import DataList from 'src/shared/lists/DataList';
 import Pagination from 'src/shared/pagination/Pagination';
@@ -23,9 +26,10 @@ type Props = {
 };
 const AddressInternalTxs = ({ shouldRender = true, isQueryEnabled = true }: Props) => {
   const isMounted = useIsMounted();
+  const isMobile = useIsMobile();
 
   const { hash, query, filterValue, onFilterChange } = useAddressInternalTxsQuery({ enabled: isQueryEnabled });
-  const { data, isPlaceholderData, isError, pagination } = query;
+  const { data, isInitialLoading, isTransitioning, isError, pagination, isZeroValueShown, onZeroValueToggle } = query;
 
   if (!isMounted || !shouldRender) {
     return null;
@@ -33,12 +37,12 @@ const AddressInternalTxs = ({ shouldRender = true, isQueryEnabled = true }: Prop
 
   const content = data?.items ? (
     <TableContainerScrollable>
-      <InternalTxsTable data={ data.items } currentAddress={ hash } isLoading={ isPlaceholderData } resetKey={ query.queryHash }/>
+      <InternalTxsTable data={ data.items } currentAddress={ hash } isLoading={ isInitialLoading } resetKey={ query.queryHash }/>
     </TableContainerScrollable>
   ) : null ;
 
-  const actionBar = (
-    <ActionBar mt={ -6 } justifyContent="left">
+  const controls = (
+    <>
       <AddressTxsFilter
         initialValue={ filterValue }
         onFilterChange={ onFilterChange }
@@ -56,8 +60,25 @@ const AddressInternalTxs = ({ shouldRender = true, isQueryEnabled = true }: Prop
         loadingInitial={ pagination.isLoading }
         ml={{ base: 2, lg: 3 }}
       />
-      <Pagination ml="auto" { ...pagination }/>
-    </ActionBar>
+      <InternalTxsZeroValueSwitch
+        isChecked={ isZeroValueShown }
+        onChange={ onZeroValueToggle }
+        isLoading={ pagination.isLoading }
+        ml={{ base: 'auto', lg: 6 }}
+      />
+    </>
+  );
+
+  const actionBar = (
+    <>
+      { isMobile && <Flex mb={ 6 } alignItems="center">{ controls }</Flex> }
+      { (!isMobile || pagination.isVisible) && (
+        <ActionBar mt={ -6 } justifyContent="left">
+          { !isMobile && controls }
+          <Pagination ml="auto" { ...pagination }/>
+        </ActionBar>
+      ) }
+    </>
   );
 
   return (
@@ -65,11 +86,13 @@ const AddressInternalTxs = ({ shouldRender = true, isQueryEnabled = true }: Prop
       isError={ isError }
       itemsNum={ data?.items.length }
       hasActiveFilters={ Boolean(filterValue) }
+      isTransitioning={ isTransitioning }
       emptyStateProps={{
         term: 'transaction',
       }}
       emptyText="There are no internal transactions for this address."
       actionBar={ actionBar }
+      showActionBarIfEmpty
     >
       { content }
     </DataList>

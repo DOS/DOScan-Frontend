@@ -1,31 +1,43 @@
 // SPDX-License-Identifier: LicenseRef-Blockscout
 
-import { Box } from '@chakra-ui/react';
 import React from 'react';
 
-import InternalTxsList from 'src/slices/internal-tx/components/InternalTxsList';
-import InternalTxsTable from 'src/slices/internal-tx/components/InternalTxsTable';
+import ActionBar from 'src/shell/page/action-bar/ActionBar';
 
+import InternalTxsTable from 'src/slices/internal-tx/components/InternalTxsTable';
+import InternalTxsZeroValueSwitch from 'src/slices/internal-tx/components/InternalTxsZeroValueSwitch';
+import type { InternalTxsPaginatedQueryResult } from 'src/slices/internal-tx/hooks/useInternalTxsPaginatedQuery';
+
+import useIsMobile from 'src/shared/hooks/useIsMobile';
 import DataList from 'src/shared/lists/DataList';
-import type { QueryWithPagesResult } from 'src/shared/pagination/useQueryWithPages';
+import Pagination from 'src/shared/pagination/Pagination';
+
+import { TableContainerScrollable } from 'src/toolkit/chakra/table';
 
 interface Props {
-  query: QueryWithPagesResult<'core:block_internal_txs'>;
+  query: InternalTxsPaginatedQueryResult<'core:block_internal_txs'>;
   top?: number;
 }
 
 const BlockInternalTxs = ({ query, top }: Props) => {
-  const { data, isPlaceholderData, isError } = query;
+  const isMobile = useIsMobile();
+  const { data, isInitialLoading, isTransitioning, isError, pagination, isZeroValueShown, onZeroValueToggle } = query;
 
   const content = data?.items ? (
-    <>
-      <Box hideFrom="lg">
-        <InternalTxsList data={ data.items } isLoading={ isPlaceholderData } showBlockInfo={ false } resetKey={ query.queryHash }/>
-      </Box>
-      <Box hideBelow="lg">
-        <InternalTxsTable data={ data.items } isLoading={ isPlaceholderData } top={ top } showBlockInfo={ false } resetKey={ query.queryHash }/>
-      </Box>
-    </>
+    <TableContainerScrollable>
+      <InternalTxsTable data={ data.items } isLoading={ isInitialLoading } top={ top } showBlockInfo={ false } resetKey={ query.queryHash }/>
+    </TableContainerScrollable>
+  ) : null;
+
+  const actionBar = isMobile ? (
+    <ActionBar mt={ -6 }>
+      <InternalTxsZeroValueSwitch
+        isChecked={ isZeroValueShown }
+        onChange={ onZeroValueToggle }
+        isLoading={ pagination.isLoading }
+      />
+      <Pagination ml="auto" { ...pagination }/>
+    </ActionBar>
   ) : null;
 
   return (
@@ -33,6 +45,10 @@ const BlockInternalTxs = ({ query, top }: Props) => {
       isError={ isError }
       itemsNum={ data?.items.length }
       emptyText="There are no internal transactions."
+      isTransitioning={ isTransitioning }
+      actionBar={ actionBar }
+      showActionBarIfEmpty
+      showActionBarIfError
     >
       { content }
     </DataList>

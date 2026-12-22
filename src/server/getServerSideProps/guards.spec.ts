@@ -7,7 +7,11 @@ import { ENVS_MAP } from 'src/config/test-utils/env-presets';
 import { describe, expect, it } from 'vitest';
 import withEnvs from 'vitest/utils/mockEnvs';
 
+<<<<<<< HEAD
 import type { blocks } from './guards';
+=======
+import type { accountsLabelSearch, blocks } from './guards';
+>>>>>>> v2.14.0
 
 function makeContext(query: Record<string, string | Array<string>>): GetServerSidePropsContext {
   // the guard reads only `query`, so the rest of the context can stay absent
@@ -56,3 +60,28 @@ describe('blocks guard', () => {
     });
   });
 });
+<<<<<<< HEAD
+=======
+
+async function runAccountsLabelSearchGuard(context: GetServerSidePropsContext): ReturnType<ReturnType<typeof accountsLabelSearch>> {
+  return withEnvs([ [ 'NEXT_PUBLIC_METADATA_SERVICE_API_HOST', 'https://example.com' ] ], async() => {
+    const guards = await import('./guards');
+    const config = (await import('src/config')).default;
+    return guards.accountsLabelSearch(config)(context);
+  });
+}
+
+describe('accountsLabelSearch guard', () => {
+  it('lets a public tag type through', async() => {
+    expect(await runAccountsLabelSearchGuard(makeContext({ slug: 'uniswap', tagType: 'protocol' }))).toBeUndefined();
+  });
+
+  it('returns 404 for the service tag type', async() => {
+    expect(await runAccountsLabelSearchGuard(makeContext({ slug: 'buy-on-goose-portal', tagType: 'service' }))).toEqual({ notFound: true });
+  });
+
+  it('returns 404 without a tag type', async() => {
+    expect(await runAccountsLabelSearchGuard(makeContext({ slug: 'uniswap' }))).toEqual({ notFound: true });
+  });
+});
+>>>>>>> v2.14.0
