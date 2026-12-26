@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: LicenseRef-Blockscout
 
 import { Flex } from '@chakra-ui/react';
-import React from 'react';
 
 import type { ColumnsIds } from '../types/client';
 import type { schemas } from '@blockscout/api-types';
-import type { ClusterChainConfig } from 'src/features/multichain/types/client';
+import type { ClusterChainConfig } from 'src/shared/external-chains/types';
 import { isConfidentialTokenType } from 'src/slices/token/utils/token-types';
 
 import AddressEntity from 'src/slices/address/components/entity/AddressEntity';
+import AddressEntityWithTokenFilter from 'src/slices/address/components/entity/AddressEntityWithTokenFilter';
 import AddressFromToIcon from 'src/slices/address/components/from-to/AddressFromToIcon';
+import { useCurrencyUnits } from 'src/slices/chain/useCurrencyUnits';
+import { getTokenTransferUiMultiplier } from 'src/slices/token-transfer/utils/get-token-transfer-ui-multiplier';
 import TokenEntity from 'src/slices/token/components/entity/TokenEntity';
+import { formatUiMultiplier } from 'src/slices/token/utils/ui-multiplier';
 import TxEntity from 'src/slices/tx/components/entity/TxEntity';
 
-import config from 'src/config';
 import TimeWithTooltip from 'src/shared/date-and-time/TimeWithTooltip';
 import AssetValue from 'src/shared/values/entity/AssetValue';
 import ConfidentialValue from 'src/shared/values/entity/ConfidentialValue';
@@ -31,7 +33,27 @@ type Props = {
   chainConfig?: ClusterChainConfig['app_config'];
 };
 
+type Address = NonNullable<Props['item']['from']>;
+
+const renderAddressEntity = (address: Address, item: Props['item'], isLoading?: boolean) => {
+  if (!item.token?.address_hash) {
+    return <AddressEntity address={ address } truncation="constant" isLoading={ isLoading }/>;
+  }
+
+  return (
+    <AddressEntityWithTokenFilter
+      address={ address }
+      truncation="constant"
+      isLoading={ isLoading }
+      tokenHash={ item.token.address_hash }
+      tokenSymbol={ item.token.symbol ?? undefined }
+    />
+  );
+};
+
 const ItemByColumn = ({ item, column, isLoading, chainConfig }: Props) => {
+  const currencyUnits = useCurrencyUnits();
+
   switch (column) {
     case 'tx_hash':
       return <TxEntity truncation="constant" hash={ item.hash } isLoading={ isLoading } noIcon fontWeight={ 700 }/>;
@@ -49,7 +71,7 @@ const ItemByColumn = ({ item, column, isLoading, chainConfig }: Props) => {
     case 'from':
       return item.from ? (
         <Flex w="100%">
-          <AddressEntity address={ item.from } truncation="constant" isLoading={ isLoading }/>
+          { renderAddressEntity(item.from, item, isLoading) }
         </Flex>
       ) : null;
     case 'to': {
@@ -59,7 +81,7 @@ const ItemByColumn = ({ item, column, isLoading, chainConfig }: Props) => {
       }
       return (
         <Flex w="100%">
-          <AddressEntity address={ address } truncation="constant" isLoading={ isLoading }/>
+          { renderAddressEntity(address, item, isLoading) }
         </Flex>
       );
     }
@@ -70,6 +92,10 @@ const ItemByColumn = ({ item, column, isLoading, chainConfig }: Props) => {
           type="unspecified"
         />
       );
+    case 'multiplier': {
+      const multiplier = getTokenTransferUiMultiplier(item, chainConfig);
+      return multiplier ? <Skeleton loading={ isLoading } color="text.secondary">{ formatUiMultiplier(multiplier) }</Skeleton> : null;
+    }
     case 'amount': {
       if (item.token?.type === 'ERC-721') {
         return <Skeleton loading={ isLoading }>1</Skeleton>;
@@ -82,6 +108,7 @@ const ItemByColumn = ({ item, column, isLoading, chainConfig }: Props) => {
           <AssetValue
             amount={ item.total?.value }
             decimals={ item.total.decimals }
+            multiplier={ getTokenTransferUiMultiplier(item, chainConfig) }
             loading={ isLoading }
           />
         );
@@ -100,7 +127,7 @@ const ItemByColumn = ({ item, column, isLoading, chainConfig }: Props) => {
     case 'asset':
       return item.token ?
         <TokenEntity token={ item.token } isLoading={ isLoading } fontWeight={ 700 } onlySymbol noCopy/> :
-        <Skeleton loading={ isLoading } fontWeight={ 700 }>{ config.chain.currency.symbol }</Skeleton>;
+        <Skeleton loading={ isLoading } fontWeight={ 700 }>{ currencyUnits.ether }</Skeleton>;
     case 'fee':
       return (
         <NativeCoinValue

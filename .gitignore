@@ -55,26 +55,53 @@ npm-debug.log*
 # compiled dev-server fetch script
 /tools/dev-server/fetch.js
 
+# compiled preset-list sync tool
+/tools/dev-server/sync-presets/dist/
+
+# react-doctor standalone install (not part of the root workspace)
+/tools/react-doctor/node_modules/
+
+# compiled React profile aggregator
+/tools/profiling/dist/
+
+# mutation-testing run output: reports, Stryker's sandbox and config, and the run lock
+/.mutation-testing/
+
+# compiled Playwright runner
+/tools/playwright/dist/
+
+# compiled release tool
+/tools/release/dist/
+
+# compiled check of the toolkit declarations
+/tools/toolkit-declarations/dist/
+
 # typescript
 *.tsbuildinfo
 
 .eslintcache
 
 **.decrypted~**
+/playwright-results/
 /test-results/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
 /playwright/.browser/
 /playwright/envs.js
-/playwright/affected-tests.txt
+/.playwright-mcp/
+/tools/smoke/results/
+/tools/smoke/report/
 
 **.dec**
 
 # build outputs
 /toolkit/package/dist
 license.json
-release-prs-data.json
 
 .ai
+<<<<<<< HEAD
 .codex/worktrees/
+=======
+/ds-bundle
+>>>>>>> v2.14.1

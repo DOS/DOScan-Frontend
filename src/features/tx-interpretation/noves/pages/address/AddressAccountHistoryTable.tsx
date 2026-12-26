@@ -4,6 +4,7 @@ import React from 'react';
 
 import type { NovesResponseData } from 'src/features/tx-interpretation/noves/types/api';
 
+import { useUniqueKeys } from 'src/shared/lists/get-unique-keys';
 import useLazyRenderedList from 'src/shared/lists/useLazyRenderedList';
 
 import { TableBody, TableColumnHeader, TableHeaderSticky, TableRoot, TableRow } from 'src/toolkit/chakra/table';
@@ -13,12 +14,15 @@ import AddressAccountHistoryTableItem from './AddressAccountHistoryTableItem';
 interface Props {
   items: Array<NovesResponseData>;
   currentAddress: string;
-  isPlaceholderData?: boolean;
+  isLoading?: boolean;
   resetKey?: string;
 }
 
-const AddressAccountHistoryTable = ({ items, currentAddress, isPlaceholderData, resetKey }: Props) => {
-  const { cutRef, renderedItemsNum } = useLazyRenderedList({ list: items, isEnabled: !isPlaceholderData, resetKey });
+const getBaseKey = (item: NovesResponseData): string => item.rawTransactionData.transactionHash;
+
+const AddressAccountHistoryTable = ({ items, currentAddress, isLoading, resetKey }: Props) => {
+  const { cutRef, renderedItemsNum } = useLazyRenderedList({ list: items, isEnabled: !isLoading, resetKey });
+  const keys = useUniqueKeys(items, getBaseKey);
 
   return (
     <TableRoot minW="900px">
@@ -36,12 +40,12 @@ const AddressAccountHistoryTable = ({ items, currentAddress, isPlaceholderData, 
         </TableRow>
       </TableHeaderSticky>
       <TableBody maxWidth="full">
-        { items.slice(0, renderedItemsNum).map((item, i) => (
+        { items.slice(0, renderedItemsNum).map((item, index) => (
           <AddressAccountHistoryTableItem
-            key={ `${ i }-${ item.rawTransactionData.transactionHash }` }
+            key={ keys[index] }
             tx={ item }
             currentAddress={ currentAddress }
-            isPlaceholderData={ Boolean(isPlaceholderData) }
+            isLoading={ Boolean(isLoading) }
           />
         )) }
         <TableRow ref={ cutRef }/>
