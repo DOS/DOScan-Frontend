@@ -3,15 +3,14 @@
 import { Flex, Text } from '@chakra-ui/react';
 import React from 'react';
 
-import type { File } from 'src/shared/code-editor/types';
 import type { SmartContract } from 'src/slices/contract/types/api';
 
+import { getEditorData } from 'src/slices/contract/utils/editor-data';
 import { formatLanguageName } from 'src/slices/contract/utils/language';
 
 import { useMultichainContext } from 'src/features/multichain/context';
 
-import CodeEditor from 'src/shared/code-editor/CodeEditor';
-import formatFilePath from 'src/shared/code-editor/utils/formatFilePath';
+import CodeEditor, { EDITOR_WITH_FILE_NAVIGATION_HEIGHT } from 'src/shared/code-editor/CodeEditor';
 import { route } from 'src/shared/router/routes';
 import CopyToClipboard from 'src/shared/texts/CopyToClipboard';
 
@@ -21,41 +20,6 @@ import { Tooltip } from 'src/toolkit/chakra/tooltip';
 
 import ContractCodeIdes from './ContractCodeIdes';
 import ContractExternalLibraries from './ContractExternalLibraries';
-
-function getEditorData(contractInfo: SmartContract | undefined): Array<File> | undefined {
-  if (!contractInfo || !contractInfo.source_code) {
-    return undefined;
-  }
-
-  const extension = (() => {
-    switch (contractInfo.language) {
-      case 'vyper':
-        return 'vy';
-      case 'yul':
-        return 'yul';
-      case 'scilla':
-        return 'scilla';
-      case 'stylus_rust':
-        return 'rs';
-      case 'geas':
-        return 'eas';
-      default:
-        return 'sol';
-    }
-  })();
-
-  const result: Array<File> = [
-    { file_path: formatFilePath(contractInfo.file_path || `index.${ extension }`), source_code: contractInfo.source_code },
-    ...(contractInfo.additional_sources || [])
-      .filter((source) => source.file_path && source.source_code)
-      .map((source) => ({
-        source_code: source.source_code || '',
-        file_path: formatFilePath(source.file_path || ''),
-      })),
-  ];
-
-  return result;
-}
 
 interface Props {
   data: SmartContract | undefined;
@@ -101,7 +65,7 @@ export const ContractSourceCode = ({ data, isLoading, sourceAddress }: Props) =>
     <ContractCodeIdes hash={ sourceAddress } isLoading={ isLoading }/> :
     null;
 
-  const copyToClipboard = data && editorData?.length === 1 && data.source_code ? (
+  const copyToClipboard = data && editorData?.files.length === 1 && data.source_code ? (
     <CopyToClipboard
       text={ data.source_code }
       isLoading={ isLoading }
@@ -120,7 +84,7 @@ export const ContractSourceCode = ({ data, isLoading, sourceAddress }: Props) =>
 
   const content = (() => {
     if (isLoading) {
-      return <Skeleton loading h="557px" w="100%"/>;
+      return <Skeleton loading h={ `${ EDITOR_WITH_FILE_NAVIGATION_HEIGHT }px` } w="100%"/>;
     }
 
     if (!editorData) {
@@ -130,11 +94,13 @@ export const ContractSourceCode = ({ data, isLoading, sourceAddress }: Props) =>
     return (
       <CodeEditor
         key={ sourceAddress }
-        data={ editorData }
+        data={ editorData.files }
+        hasFileNavigation
+        isTreePossible={ editorData.isTreePossible }
         remappings={ remappings }
         libraries={ data?.external_libraries ?? undefined }
         language={ data?.language ?? undefined }
-        mainFile={ editorData[0]?.file_path }
+        mainFile={ editorData.files[0]?.key }
         contractName={ data?.name ?? undefined }
       />
     );
