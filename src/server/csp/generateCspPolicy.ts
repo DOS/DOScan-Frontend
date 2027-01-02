@@ -18,13 +18,13 @@ function generateCspPolicy(isPrivateMode = false, nonce?: string, primerScriptHa
     descriptors.mixpanel(isPrivateMode),
     descriptors.monaco(),
     descriptors.multichain(),
+    descriptors.posthog(isPrivateMode),
     descriptors.rollbar(isPrivateMode),
     descriptors.usercentrics(isPrivateMode),
     descriptors.rollup(),
     descriptors.reCaptcha(isPrivateMode),
     descriptors.safe(),
     descriptors.verifiedFetch(),
-    descriptors.zetachain(),
   );
 
   return makePolicyString(policyDescriptor);

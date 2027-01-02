@@ -2,19 +2,7 @@
 
 import type * as bens from '@blockscout/bens-types';
 import type * as multichain from '@blockscout/multichain-aggregator-types';
-import type { ExternalChain } from 'src/shared/external-chains/types';
 import type { TokenType } from 'src/slices/token/types/api';
-
-import type config from 'src/config';
-
-export interface ClusterChainConfig extends ExternalChain {
-  slug: string;
-  app_config: typeof config;
-}
-
-export interface MultichainConfig {
-  chains: Array<ClusterChainConfig>;
-}
 
 // ts-proto generates the wrong token types for AggregatedTokenInfo
 // moreover, the default values of the fields (= undefined) cannot be stripped off from the generated types
@@ -30,6 +18,9 @@ export interface AggregatedTokenInfo extends Pick<multichain.AggregatedTokenInfo
   exchange_rate: string | null;
   icon_url: string | null;
   reputation: null;
+  ui_multiplier: string | null;
+  new_ui_multiplier: string | null;
+  ui_multiplier_effective_at: string | null;
 }
 
 export interface AddressTokenItem extends

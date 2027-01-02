@@ -2,8 +2,7 @@
 
 import { Box } from '@chakra-ui/react';
 import BigNumber from 'bignumber.js';
-import { groupBy, mapValues } from 'es-toolkit';
-import { useRouter } from 'next/router';
+import { mapValues } from 'es-toolkit';
 import React from 'react';
 import { isMobile } from 'react-device-detect';
 
@@ -14,46 +13,40 @@ import useApiQuery from 'src/api/hooks/useApiQuery';
 
 import ActionBar, { ACTION_BAR_HEIGHT_DESKTOP } from 'src/shell/page/action-bar/ActionBar';
 
-import multichainConfig from 'src/features/multichain/chains-config';
+import AddressPortfolioNetWorth from 'src/slices/token/pages/address/portfolio/AddressPortfolioNetWorth';
+import AddressPortfolioTokensTable from 'src/slices/token/pages/address/portfolio/AddressPortfolioTokensTable';
+import { calculateUsdValue, getTopTokens } from 'src/slices/token/pages/address/portfolio/utils';
+
 import { ADDRESS_PORTFOLIO, TOKEN } from 'src/features/multichain/stubs';
 
-import useDebounce from 'src/shared/hooks/useDebounce';
+import { clusterConfig } from 'src/shared/external-chains/cluster-config';
 import DataList from 'src/shared/lists/DataList';
 import Pagination from 'src/shared/pagination/Pagination';
-import useQueryWithPages from 'src/shared/pagination/useQueryWithPages';
+import useApiPaginatedQuery from 'src/shared/pagination/useApiPaginatedQuery';
+import { useDebouncedFilterChange } from 'src/shared/pagination/useDebouncedFilterChange';
 import { generateListStub } from 'src/shared/pagination/utils';
 import getQueryParamString from 'src/shared/router/get-query-param-string';
-import * as cookies from 'src/shared/storage/cookies';
+import { useRouter } from 'src/shared/router/useRouter';
 
 import { TableContainerScrollable } from 'src/toolkit/chakra/table';
 import { FilterInput } from 'src/toolkit/components/filters/FilterInput';
-import { ZERO } from 'src/toolkit/utils/consts';
 
 import MultichainAddressPortfolioCards from './MultichainAddressPortfolioCards';
-import MultichainAddressPortfolioNetWorth from './MultichainAddressPortfolioNetWorth';
-import MultichainAddressTokensTable from './MultichainAddressTokensTable';
-import { calculateUsdValue } from './utils';
+import { useIncludePoorReputationTokens } from './useIncludePoorReputationTokens';
 
 interface Props {
   addressData: multichain.GetAddressResponse | undefined;
   isLoading: boolean;
-  onChainChange?: (chainId: string | null) => void;
 }
 
-const MultichainAddressPortfolioTokens = ({ addressData, isLoading, onChainChange }: Props) => {
-  const config = multichainConfig();
+const MultichainAddressPortfolioTokens = ({ addressData, isLoading }: Props) => {
+  const config = clusterConfig();
   const router = useRouter();
 
   const hash = getQueryParamString(router.query.hash);
   const chainIdParam = getQueryParamString(router.query.chain_id);
-  const q = getQueryParamString(router.query.query);
 
-  const [ searchTerm, setSearchTerm ] = React.useState(q || undefined);
-  const debouncedSearchTerm = useDebounce(searchTerm || '', 300);
-
-  const tokenReputationFilter = React.useMemo(() => {
-    return cookies.get(cookies.NAMES.SHOW_POOR_REPUTATION_TOKENS) === 'true' ? true : false;
-  }, []);
+  const tokenReputationFilter = useIncludePoorReputationTokens();
 
   const portfolioQuery = useApiQuery('multichainAggregator:address_portfolio', {
     pathParams: { hash },
@@ -72,15 +65,10 @@ const MultichainAddressPortfolioTokens = ({ addressData, isLoading, onChainChang
     };
   }, [ addressData?.chain_infos, portfolioQuery.data?.portfolio?.chain_values ]);
 
-  const [ selectedChainId, setSelectedChainId ] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (!portfolioQuery.isPlaceholderData && !isLoading) {
-      const [ chainId ] = chainIdParam ? chainIdParam.split(',').filter((chainId) => Object.keys(portfolioData).includes(chainId)) : [];
-      setSelectedChainId(chainId ?? null);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ portfolioQuery.isPlaceholderData, isLoading ]);
+  const selectedChainId = React.useMemo(() => {
+    const [ chainId ] = chainIdParam ? chainIdParam.split(',').filter((chainId) => Object.keys(portfolioData).includes(chainId)) : [];
+    return chainId ?? null;
+  }, [ chainIdParam, portfolioData ]);
 
   const typeFilter = React.useMemo(() => {
     const additionalTypes = getAdditionalTokenTypes(
@@ -91,13 +79,12 @@ const MultichainAddressPortfolioTokens = ({ addressData, isLoading, onChainChang
     return [ 'ERC-20', 'NATIVE', ...additionalTypes.map(({ id }) => id) ].filter(Boolean).join(',');
   }, [ config?.chains, portfolioData ]);
 
-  const tokensQuery = useQueryWithPages({
+  const tokensQuery = useApiPaginatedQuery({
     resourceName: 'multichainAggregator:address_tokens',
     pathParams: { hash },
-    filters: {
+    queryParams: {
       type: typeFilter,
       chain_id: selectedChainId ?? undefined,
-      query: debouncedSearchTerm,
       include_poor_reputation_tokens: tokenReputationFilter,
     },
     options: {
@@ -107,22 +94,17 @@ const MultichainAddressPortfolioTokens = ({ addressData, isLoading, onChainChang
     noScroll: true,
   });
 
-  const handleSelectedChainChange = React.useCallback((chainId: string) => {
-    setSelectedChainId((prev) => {
-      const nextValue = chainId === prev ? null : chainId;
-      tokensQuery.onFilterChange({
-        chain_id: nextValue ?? undefined,
-        query: debouncedSearchTerm,
-      });
-      onChainChange?.(nextValue);
-      return nextValue;
-    });
-  }, [ tokensQuery, debouncedSearchTerm, onChainChange ]);
+  const searchTerm = getQueryParamString(tokensQuery.filters.query);
+  const { onFilterChange } = tokensQuery;
 
-  const handleSearchTermChange = React.useCallback((value: string) => {
-    setSearchTerm(value);
-    tokensQuery.onFilterChange({ query: value });
-  }, [ tokensQuery ]);
+  const handleSelectedChainChange = React.useCallback((chainId: string) => {
+    const nextValue = chainId === selectedChainId ? undefined : chainId;
+    onFilterChange({ chain_id: nextValue, query: searchTerm });
+  }, [ onFilterChange, selectedChainId, searchTerm ]);
+
+  const handleSearchTermChange = useDebouncedFilterChange((value) => {
+    onFilterChange({ chain_id: selectedChainId ?? undefined, query: value });
+  });
 
   const allTokensQuery = useApiQuery('multichainAggregator:address_tokens', {
     pathParams: { hash },
@@ -139,50 +121,12 @@ const MultichainAddressPortfolioTokens = ({ addressData, isLoading, onChainChang
   });
 
   const topTokens = React.useMemo(() => {
-    if (allTokensQuery.data?.items?.length === 0) {
-      return;
-    }
-
-    const totalUsd = BigNumber(portfolioQuery.data?.portfolio?.total_value ?? '0');
-    if (totalUsd.isZero()) {
-      const hasOneToken = allTokensQuery.data?.items?.length === 1;
-      if (hasOneToken) {
-        return [
-          { symbol: allTokensQuery.data?.items?.[0]?.token.symbol ?? 'Unknown', share: 1 },
-        ];
-      }
-      return [
-        { symbol: 'Others', share: 1 },
-      ];
-    }
-
-    const usdBalances = allTokensQuery.data?.items?.map((item) => ({
+    const holdings = allTokensQuery.data?.items?.map((item) => ({
       symbol: item.token.symbol ?? 'Unknown',
       usd: calculateUsdValue(item)?.usd,
     }));
-    const groups = groupBy(usdBalances ?? [], (item) => item.symbol);
-    const topTokens = Object.entries(groups)
-      .map(([ symbol, items ]) => ({
-        symbol,
-        usd: items.reduce((acc, item) => acc.plus(item.usd ?? ZERO), ZERO),
-      }))
-      .filter((item) => item.usd.gt(0))
-      .sort((a, b) => b.usd.minus(a.usd).toNumber())
-      .slice(0, 2)
-      .map((item) => ({
-        symbol: item.symbol,
-        share: item.usd.div(totalUsd).toNumber(),
-      }));
 
-    const othersShare = 1 - topTokens.reduce((acc, item) => acc + item.share, 0);
-
-    return [
-      ...topTokens,
-      othersShare > 0 ? {
-        symbol: 'Others',
-        share: othersShare,
-      } : undefined,
-    ].filter(Boolean);
+    return getTopTokens(holdings, BigNumber(portfolioQuery.data?.portfolio?.total_value ?? '0'));
   }, [ allTokensQuery.data?.items, portfolioQuery.data?.portfolio?.total_value ]);
 
   const searchInput = (
@@ -197,10 +141,10 @@ const MultichainAddressPortfolioTokens = ({ addressData, isLoading, onChainChang
 
   const tokensContent = tokensQuery.data?.items ? (
     <TableContainerScrollable>
-      <MultichainAddressTokensTable
+      <AddressPortfolioTokensTable
         data={ tokensQuery.data.items }
         top={ ACTION_BAR_HEIGHT_DESKTOP }
-        isLoading={ tokensQuery.isPlaceholderData }
+        isLoading={ tokensQuery.isInitialLoading }
         resetKey={ tokensQuery.queryHash }
       />
     </TableContainerScrollable>
@@ -224,11 +168,13 @@ const MultichainAddressPortfolioTokens = ({ addressData, isLoading, onChainChang
 
   return (
     <Box>
-      <MultichainAddressPortfolioNetWorth
+      <AddressPortfolioNetWorth
         addressHash={ hash }
         netWorth={ portfolioQuery.data?.portfolio?.total_value }
         isLoading={ portfolioQuery.isPlaceholderData || allTokensQuery.isPlaceholderData || isLoading }
         topTokens={ topTokens }
+        hasAdBanner
+        hasMultichainButtons
       />
       <MultichainAddressPortfolioCards
         chainValues={ portfolioData }
@@ -241,10 +187,11 @@ const MultichainAddressPortfolioTokens = ({ addressData, isLoading, onChainChang
         isError={ tokensQuery.isError }
         itemsNum={ tokensQuery.data?.items?.length }
         actionBar={ actionBar }
-        hasActiveFilters={ Boolean(debouncedSearchTerm) || Boolean(selectedChainId) }
+        hasActiveFilters={ Boolean(searchTerm) || Boolean(selectedChainId) }
         emptyStateProps={{
           term: 'token',
         }}
+        isTransitioning={ tokensQuery.isTransitioning }
       >
         { tokensContent }
       </DataList>

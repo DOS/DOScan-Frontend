@@ -90,6 +90,10 @@ test('flatten source code method +@dark-mode +@mobile', async({ render, page }) 
 
   await page.getByRole('textbox', { name: 'Contract code' }).fill('test');
 
+  // The cursor is left where the "Add item" button was clicked. Which "Library address" input ends up
+  // under it depends on the scroll offset at capture time, so park it over the empty right margin.
+  await page.mouse.move(1190, 740);
+
   await expect(component).toHaveScreenshot({ timeout: 10_000 });
 });
 
@@ -165,11 +169,13 @@ test('vyper vyper-standard-input method', async({ render, page }) => {
   await expect(component).toHaveScreenshot();
 });
 
+const CORE_API_BASE_PATH_ENVS: Array<[ string, string ]> = [ [ 'NEXT_PUBLIC_API_BASE_PATH', '/blockscout' ] ];
+
 test('solidity-hardhat method', async({ render, page, mockEnvs }) => {
-  await mockEnvs([ [ 'NEXT_PUBLIC_API_BASE_PATH', '/blockscout' ] ]);
+  await mockEnvs(CORE_API_BASE_PATH_ENVS);
+
   const component = await render(<ContractVerificationForm config={ formConfig } hash={ hash }/>, { hooksConfig });
 
-  // select method
   await component.locator('button').filter({ hasText: 'Verification method' }).click();
   await page.getByRole('option', { name: 'Solidity (Hardhat)' }).click();
 
@@ -177,10 +183,10 @@ test('solidity-hardhat method', async({ render, page, mockEnvs }) => {
 });
 
 test('solidity-foundry method', async({ render, page, mockEnvs }) => {
-  await mockEnvs([ [ 'NEXT_PUBLIC_API_BASE_PATH', '/blockscout' ] ]);
+  await mockEnvs(CORE_API_BASE_PATH_ENVS);
+
   const component = await render(<ContractVerificationForm config={ formConfig } hash={ hash }/>, { hooksConfig });
 
-  // select method
   await component.locator('button').filter({ hasText: 'Verification method' }).click();
   await page.getByRole('option', { name: 'Solidity (Foundry)' }).click();
 

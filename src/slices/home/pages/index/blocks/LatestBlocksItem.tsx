@@ -9,7 +9,7 @@ import type { schemas } from '@blockscout/api-types';
 import AddressEntity from 'src/slices/address/components/entity/AddressEntity';
 import BlockEntity from 'src/slices/block/components/entity/BlockEntity';
 import getBlockTotalReward from 'src/slices/block/utils/get-block-total-reward';
-import { currencyUnits } from 'src/slices/chain/units';
+import { useCurrencyUnits } from 'src/slices/chain/useCurrencyUnits';
 import getChainValidatorTitle from 'src/slices/chain/verification-type/utils/get-chain-validator-title';
 
 import config from 'src/config';
@@ -28,6 +28,7 @@ type Props = {
 };
 
 const LatestBlocksItem = ({ block, isLoading, animation }: Props) => {
+  const currencyUnits = useCurrencyUnits();
   const totalReward = getBlockTotalReward(block);
   return (
     <Box
@@ -41,12 +42,12 @@ const LatestBlocksItem = ({ block, isLoading, animation }: Props) => {
         <BlockEntity
           isLoading={ isLoading }
           number={ block.height }
-          tailLength={ 2 }
+          truncation={{ type: 'dynamic', tailLength: 2 }}
           textStyle="md"
           fontWeight={ 500 }
           mr="auto"
         />
-        { block.celo?.l1_era_finalized_epoch_number && (
+        { typeof block.celo?.l1_era_finalized_epoch_number === 'number' && (
           <Tooltip content={ `Finalized epoch #${ block.celo.l1_era_finalized_epoch_number }` }>
             <SpriteIcon name="checkered_flag" boxSize={ 5 } p="1px" ml={ 2 } isLoading={ isLoading } flexShrink={ 0 }/>
           </Tooltip>
@@ -86,7 +87,6 @@ const LatestBlocksItem = ({ block, isLoading, animation }: Props) => {
               address={ block.miner }
               isLoading={ isLoading }
               noIcon
-              noCopy
               truncation="constant"
             />
           </>

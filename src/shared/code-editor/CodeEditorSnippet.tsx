@@ -7,7 +7,7 @@ import CopyToClipboard from 'src/shared/texts/CopyToClipboard';
 
 import { Skeleton } from 'src/toolkit/chakra/skeleton';
 
-import CodeEditor from './CodeEditor';
+import CodeEditor, { EDITOR_HEIGHT } from './CodeEditor';
 
 interface Props {
   data: string;
@@ -22,19 +22,21 @@ interface Props {
 const CodeEditorSnippet = ({ data, copyData, language, title, className, rightSlot, isLoading }: Props) => {
 
   const editorData = React.useMemo(() => {
-    return [ { file_path: 'index', source_code: data } ];
+    return [ { key: 'index', display_path: 'index', source_code: data } ];
   }, [ data ]);
 
   return (
     <Box className={ className } as="section" title={ title }>
-      { (title || rightSlot) && (
+      { Boolean(title || rightSlot) && (
         <Flex justifyContent={ title ? 'space-between' : 'flex-end' } alignItems="center" mb={ 3 }>
           { title && <Skeleton loading={ isLoading } fontWeight={ 500 }>{ title }</Skeleton> }
           { rightSlot }
           <CopyToClipboard text={ copyData ?? data } isLoading={ isLoading }/>
         </Flex>
       ) }
-      { isLoading ? <Skeleton loading height="500px" w="100%"/> : <CodeEditor data={ editorData } language={ language }/> }
+      { isLoading ?
+        <Skeleton loading height={ `${ EDITOR_HEIGHT }px` } w="100%"/> :
+        <CodeEditor data={ editorData } hasFileNavigation={ false } isTreePossible language={ language }/> }
     </Box>
   );
 };

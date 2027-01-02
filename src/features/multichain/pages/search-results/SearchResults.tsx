@@ -3,6 +3,7 @@
 import { chakra } from '@chakra-ui/react';
 import React from 'react';
 
+import AppErrorBoundary from 'src/shell/errors/AppErrorBoundary';
 import HeaderAlert from 'src/shell/header/HeaderAlert';
 import HeaderDesktop from 'src/shell/header/HeaderDesktop';
 import HeaderMobile from 'src/shell/header/HeaderMobile';
@@ -14,7 +15,6 @@ import SearchResultsInput from 'src/slices/search/pages/search-results/SearchRes
 import ChainSelect from 'src/features/multichain/components/ChainSelect';
 import useRoutedChainSelect from 'src/features/multichain/hooks/useRoutedChainSelect';
 
-import AppErrorBoundary from 'src/shared/errors/AppErrorBoundary';
 import useIsMobile from 'src/shared/hooks/useIsMobile';
 
 import { Skeleton } from 'src/toolkit/chakra/skeleton';
@@ -44,10 +44,10 @@ const SearchResults = () => {
     persistedParams: [ 'q', 'tab' ],
   });
   const chainId = chainSelect.value?.[0];
-  const { searchTerm, debouncedSearchTerm, handleSearchTermChange, handleSubmit, queries, checkRedirectQuery } = useSearchQuery({
+  const { searchTerm, appliedSearchTerm, handleSearchTermChange, handleSubmit, queries, checkRedirectQuery } = useSearchQuery({
     chainId: chainId === 'all' ? undefined : chainId,
   });
-  const showContent = useSearchRedirect({ checkRedirectQuery, hasSearchTerm: debouncedSearchTerm.trim().length > 0 });
+  const showContent = useSearchRedirect({ checkRedirectQuery, hasSearchTerm: appliedSearchTerm.trim().length > 0 });
 
   const isLoading = Object.values(queries).some((query) => query.isPending);
 
@@ -102,7 +102,7 @@ const SearchResults = () => {
           queries={ queries }
           queryType={ queryType }
           isLoading={ isLoading }
-          searchTerm={ debouncedSearchTerm }
+          searchTerm={ appliedSearchTerm }
           beforeContent={ isMobile ? chainSelectElement : undefined }
         />
       ),
@@ -118,7 +118,7 @@ const SearchResults = () => {
           queries={ queries }
           queryType={ undefined }
           isLoading={ isLoading }
-          searchTerm={ debouncedSearchTerm }
+          searchTerm={ appliedSearchTerm }
           beforeContent={ isMobile ? chainSelectElement : undefined }
         />
       ),

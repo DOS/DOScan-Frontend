@@ -26,6 +26,12 @@ export const CORE_API_TOKEN_RESOURCES = {
     filterFields: [],
     paginated: true,
   },
+  token_ui_multiplier_changes: {
+    path: '/api/v2/tokens/:hash/ui-multiplier-changes',
+    pathParams: [ 'hash' as const ],
+    filterFields: [],
+    paginated: true,
+  },
   token_transfers: {
     path: '/api/v2/tokens/:hash/transfers',
     pathParams: [ 'hash' as const ],
@@ -79,6 +85,10 @@ export const CORE_API_TOKEN_RESOURCES = {
     pathParams: [ 'hash' as const, 'id' as const ],
     filterFields: [],
   },
+  token_instance_media_type: {
+    path: '/api/v2/tokens/:hash/instances/:id/media-type',
+    pathParams: [ 'hash' as const, 'id' as const ],
+  },
 
   // TOKEN TRANSFERS
   token_transfers_all: {
@@ -96,10 +106,12 @@ R extends 'core:token' ? paths['/api/v2/tokens/{address_hash_param}']['get'] :
 R extends 'core:token_counters' ? paths['/api/v2/tokens/{address_hash_param}/counters']['get'] :
 R extends 'core:token_transfers' ? paths['/api/v2/tokens/{address_hash_param}/transfers']['get'] :
 R extends 'core:token_holders' ? paths['/api/v2/tokens/{address_hash_param}/holders']['get'] :
+R extends 'core:token_ui_multiplier_changes' ? paths['/api/v2/tokens/{address_hash_param}/ui-multiplier-changes']['get'] :
 R extends 'core:token_instance' ? paths['/api/v2/tokens/{address_hash_param}/instances/{token_id_param}']['get'] :
 R extends 'core:token_instance_transfers_count' ? paths['/api/v2/tokens/{address_hash_param}/instances/{token_id_param}/transfers-count']['get'] :
 R extends 'core:token_instance_transfers' ? paths['/api/v2/tokens/{address_hash_param}/instances/{token_id_param}/transfers']['get'] :
 R extends 'core:token_instance_holders' ? paths['/api/v2/tokens/{address_hash_param}/instances/{token_id_param}/holders']['get'] :
+R extends 'core:token_instance_media_type' ? paths['/api/v2/tokens/{address_hash_param}/instances/{token_id_param}/media-type']['get'] :
 R extends 'core:token_inventory' ? paths['/api/v2/tokens/{address_hash_param}/instances']['get'] :
 R extends 'core:tokens' ? paths['/api/v2/tokens/']['get'] :
 R extends 'core:tokens_bridged' ? paths['/api/v2/tokens/bridged']['get'] :
