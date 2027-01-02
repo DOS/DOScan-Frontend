@@ -5,32 +5,37 @@ import { mapValues } from 'es-toolkit';
 import React from 'react';
 
 import type * as multichain from '@blockscout/multichain-aggregator-types';
-import type { ClusterChainConfig } from 'src/features/multichain/types/client';
+import { isFungibleTokenType } from 'src/slices/token/utils/token-types';
 
 import TokenEntity from 'src/slices/token/components/entity/TokenEntity';
 
 import * as contract from 'src/features/multichain/utils/contract';
 
+import type { ClusterChainInfo } from 'src/shared/external-chains/cluster-chain-info';
+import { isClusterChainConfig } from 'src/shared/external-chains/cluster-chain-info';
 import { route } from 'src/shared/router/routes';
-import HashStringShortenDynamic from 'src/shared/texts/HashStringShortenDynamic';
-import shortenString from 'src/shared/texts/shorten-string';
 import SpriteIcon from 'src/sprite/SpriteIcon';
+
+import { Truncate } from 'src/toolkit/components/truncation/Truncate';
+import { shortenString } from 'src/toolkit/utils/texts';
 
 import SearchResultListItem from '../SearchResultListItem';
 
 interface Props {
   data: multichain.AggregatedTokenInfo;
-  chain: ClusterChainConfig;
+  chain: ClusterChainInfo;
   isMobile?: boolean;
 }
 
 const SearchResultItemToken = ({ data, chain, isMobile }: Props) => {
+  const clusterChain = isClusterChainConfig(chain) ? chain : undefined;
+  const isFungibleToken = isFungibleTokenType(data.type, clusterChain?.app_config);
 
   const isVerified = contract.isVerified({ chain_infos: mapValues(data.chain_infos, (chainInfo) => ({ ...chainInfo, is_contract: true, coin_balance: '0' })) });
 
   return (
     <SearchResultListItem
-      href={ route({ pathname: '/token/[hash]', query: { hash: data.address_hash } }, { chain }) }
+      href={ clusterChain ? route({ pathname: '/token/[hash]', query: { hash: data.address_hash } }, { chain: clusterChain }) : undefined }
     >
       <Box w={{ base: '100%', lg: '200px' }}>
         <TokenEntity
@@ -59,7 +64,7 @@ const SearchResultItemToken = ({ data, chain, isMobile }: Props) => {
           _groupHover={{ color: 'inherit' }}
         >
           { isMobile ? shortenString(data.address_hash) : (
-            <HashStringShortenDynamic hash={ data.address_hash }/>
+            <Truncate value={ data.address_hash }/>
           ) }
         </Box>
         { isVerified && <SpriteIcon name="status/success" boxSize="14px" color="green.500" ml={ 1 } flexShrink={ 0 }/> }
@@ -71,8 +76,8 @@ const SearchResultItemToken = ({ data, chain, isMobile }: Props) => {
           ml="auto"
           maxW={{ base: '60%', lg: 'unset' }}
         >
-          { (data.type as string) === 'ERC-20' && data.exchange_rate && `$${ Number(data.exchange_rate).toLocaleString() }` }
-          { (data.type as string) !== 'ERC-20' && data.total_supply && `Items ${ Number(data.total_supply).toLocaleString() }` }
+          { isFungibleToken && data.exchange_rate && `$${ Number(data.exchange_rate).toLocaleString() }` }
+          { !isFungibleToken && data.total_supply && `Items ${ Number(data.total_supply).toLocaleString() }` }
         </Text>
       </Flex>
     </SearchResultListItem>

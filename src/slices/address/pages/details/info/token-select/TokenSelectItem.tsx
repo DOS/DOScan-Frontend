@@ -8,16 +8,22 @@ import { isConfidentialTokenType, isFungibleTokenType } from 'src/slices/token/u
 
 import TokenEntity from 'src/slices/token/components/entity/TokenEntity';
 import NativeTokenTag from 'src/slices/token/components/NativeTokenTag';
+import TokenMultiplierTag from 'src/slices/token/components/ui-multiplier/TokenMultiplierTag';
 import type { TokenEnhancedData } from 'src/slices/token/pages/address/utils';
+import { getUiMultiplier } from 'src/slices/token/utils/ui-multiplier';
 
 import multichainConfig from 'src/features/multichain/chains-config';
 
 import config from 'src/config';
+import { getClusterChainInfo, hasChainPages, isClusterChainConfig } from 'src/shared/external-chains/cluster-chain-info';
 import { route } from 'src/shared/router/routes';
 import calculateUsdValue from 'src/shared/values/entity/calculateUsdValue';
 
 import { Link } from 'src/toolkit/chakra/link';
-import { TruncatedText } from 'src/toolkit/components/truncation/TruncatedText';
+import { Truncate } from 'src/toolkit/components/truncation/Truncate';
+
+const DEFAULT_FUNGIBLE_DECIMALS = 18;
+const FULL_PRECISION = 0;
 
 interface Props {
   data: TokenEnhancedData;
@@ -34,9 +40,10 @@ const TokenSelectItem = ({ data }: Props) => {
     }
 
     const chainId = Object.keys(data.chain_values)[0];
-    const chain = multichainConfig()?.chains.find((chain) => chain.id === chainId);
-    return chain;
+    const clusterConfig = multichainConfig();
+    return clusterConfig && chainId ? getClusterChainInfo(clusterConfig, chainId) : undefined;
   }, [ data.chain_values ]);
+  const clusterChain = isClusterChainConfig(chain) ? chain : undefined;
 
   if (!data.token) {
     return null;
@@ -48,22 +55,32 @@ const TokenSelectItem = ({ data }: Props) => {
 
       return (
         <>
-          <TruncatedText text={ text }/>
+          <Truncate value={ text } type="end"/>
           { data.token.exchange_rate && <chakra.span ml={ 2 }>@{ Number(data.token.exchange_rate).toLocaleString() }</chakra.span> }
         </>
       );
     }
 
-    const isFungibleToken = isFungibleTokenType(data.token.type, chain?.app_config);
+    const isFungibleToken = isFungibleTokenType(data.token.type, clusterChain?.app_config);
 
     if (isFungibleToken) {
-      const tokenDecimals = Number(data.token.decimals ?? 18);
-      const text = `${ BigNumber(data.value ?? '0').dividedBy(10 ** tokenDecimals).toFormat() } ${ data.token.symbol || '' }`;
+      const multiplier = getUiMultiplier(data.token, clusterChain?.app_config);
+      const { valueStr } = calculateUsdValue({
+        amount: data.value,
+        decimals: data.token.decimals ?? DEFAULT_FUNGIBLE_DECIMALS,
+        multiplier,
+        accuracy: FULL_PRECISION,
+      });
+      const text = `${ valueStr } ${ data.token.symbol || '' }`;
+      const exchangeRate = data.token.exchange_rate ? `@${ Number(data.token.exchange_rate).toLocaleString() }` : undefined;
 
       return (
         <>
-          <TruncatedText text={ text }/>
-          { data.token.exchange_rate && <chakra.span ml={ 2 }>@{ Number(data.token.exchange_rate).toLocaleString() }</chakra.span> }
+          <Flex alignItems="center" gap={ 1 } maxW={ exchangeRate ? '60%' : '100%' }>
+            { multiplier && <TokenMultiplierTag multiplier={ multiplier }/> }
+            <Truncate value={ text } type="end"/>
+          </Flex>
+          { exchangeRate && <Truncate value={ exchangeRate } type="end" maxW="40%" ml={ 2 }/> }
         </>
       );
     }
@@ -71,7 +88,7 @@ const TokenSelectItem = ({ data }: Props) => {
     switch (data.token.type) {
       case 'ERC-721': {
         const text = `${ BigNumber(data.value ?? '0').toFormat() } ${ data.token.symbol || '' }`;
-        return <TruncatedText text={ text }/>;
+        return <Truncate value={ text } type="end"/>;
       }
       case 'ERC-1155': {
         return (
@@ -107,7 +124,7 @@ const TokenSelectItem = ({ data }: Props) => {
     }
   })();
 
-  const url = route({ pathname: '/token/[hash]', query: { hash: data.token.address_hash } }, { chain });
+  const url = hasChainPages(chain) ? route({ pathname: '/token/[hash]', query: { hash: data.token.address_hash } }, { chain: clusterChain }) : undefined;
 
   return (
     <Link
@@ -138,14 +155,11 @@ const TokenSelectItem = ({ data }: Props) => {
         />
         { isNativeToken && <NativeTokenTag mr={ 2 }/> }
         { data.usd && (
-          <TruncatedText
-            text={ `$${ data.usd.toFormat(2) }` }
-            fontWeight={ 700 }
+          <Truncate value={ `$${ data.usd.toFormat(2) }` } type="end" fontWeight={ 700 }
             minW="120px"
             ml="auto"
             textAlign="right"
-            color={ isNativeToken ? 'text.secondary' : undefined }
-          />
+            color={ isNativeToken ? 'text.secondary' : undefined }/>
         ) }
       </Flex>
       <Flex alignItems="center" justifyContent="space-between" w="100%" whiteSpace="nowrap" color={ isNativeToken ? 'text.secondary' : undefined }>

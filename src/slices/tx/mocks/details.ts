@@ -150,9 +150,9 @@ export const withTokenTransfer: schemas['TransactionResponse'] = {
   },
   token_transfers: [
     tokenTransferMock.erc20,
+    tokenTransferMock.erc8056,
     tokenTransferMock.erc721,
     tokenTransferMock.erc1155A,
-    tokenTransferMock.erc1155B,
     tokenTransferMock.erc1155C,
     tokenTransferMock.erc1155D,
     tokenTransferMock.erc404A,
@@ -243,6 +243,22 @@ export const pending: schemas['TransactionResponse'] = {
   transaction_tag: null,
   type: null,
   value: '0',
+};
+
+export const pendingContractCall: schemas['TransactionResponse'] = {
+  ...pending,
+  method: '0x6af57517',
+  to: addressParamMock.contract,
+};
+
+export const failedCallToLongNamedContract: schemas['TransactionResponse'] = {
+  ...withRawRevertReason,
+  to: {
+    ...addressParamMock.contract,
+    hash: '0xE592427A0AEce92De3Edee1F18E0157C05861564',
+    name: 'Uniswap V3: Swap Router',
+    implementations: [],
+  },
 };
 
 export const base2 = {

@@ -1,14 +1,15 @@
 import React from 'react';
 
-import * as chainDataMock from 'src/features/multichain/mocks/chains';
 import * as statsMock from 'src/features/multichain/mocks/stats';
+
+import * as chainDataMock from 'src/shared/external-chains/mocks';
 
 import { ENVS_MAP } from 'playwright/fixtures/mockEnvs';
 import { test, expect } from 'playwright/lib';
 
 import MultichainEcosystems from './MultichainEcosystems';
 
-test('base view +@mobile', async({ render, mockTextAd, mockApiResponse, mockEnvs, mockMultichainConfig, mockAssetResponse }) => {
+test('base view', async({ render, mockTextAd, mockApiResponse, mockEnvs, mockMultichainConfig, mockAssetResponse }) => {
   test.slow();
   await mockMultichainConfig();
   await mockEnvs(ENVS_MAP.multichain);

@@ -4,7 +4,7 @@ import { Flex } from '@chakra-ui/react';
 import React from 'react';
 
 import type { schemas } from '@blockscout/api-types';
-import type { ClusterChainConfig } from 'src/features/multichain/types/client';
+import type { ClusterChainConfig } from 'src/shared/external-chains/types';
 
 import AddressFromTo from 'src/slices/address/components/from-to/AddressFromTo';
 import BlockEntity from 'src/slices/block/components/entity/BlockEntity';
@@ -89,6 +89,7 @@ const InternalTxsTableItem = ({
           from={ data.from }
           to={ toData }
           current={ currentAddress }
+          mode={{ base: 'compact', lg: 'compact', xl: 'long' }}
           isLoading={ isLoading }
           my="2px"
         />

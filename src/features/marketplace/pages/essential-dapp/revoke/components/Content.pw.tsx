@@ -2,7 +2,7 @@ import React from 'react';
 
 import { hash as addressHash } from 'src/slices/address/mocks/address-param';
 
-import * as chainDataMock from 'src/features/multichain/mocks/chains';
+import * as chainDataMock from 'src/shared/external-chains/mocks';
 
 import type { TestFnArgs } from 'playwright/lib';
 import { test, expect } from 'playwright/lib';
@@ -23,7 +23,7 @@ const approvalsQueryDataWithPagination = {
   total: APPROVALS_PAGE_SIZE + 1,
 };
 
-test('base view +@dark-mode +@mobile', async({ render, mockAssetResponse }: TestFnArgs) => {
+test('base view with responsive summary +@dark-mode +@mobile', async({ render, mockAssetResponse }: TestFnArgs) => {
   const props = {
     selectedChain: chainDataMock.chainA,
     searchAddress: addressHash,

@@ -25,8 +25,8 @@ export type CrossChainTxsChartId = (typeof CROSS_CHAIN_TXS_CHARTS)[number]['id']
 
 export const CROSS_CHAIN_TXS_SECTIONS: Array<ChainStatsSection> = [
   {
-    id: 'messages',
-    title: 'Messages',
+    id: 'cross_chain',
+    title: 'Cross-chain',
     charts: CROSS_CHAIN_TXS_CHARTS,
   },
 ];

@@ -28,6 +28,7 @@ on:
             - arbitrum_sepolia
             - arc_testnet
             - base
+            - bera_bepolia
             - blackfort_testnet
             - celo
             - celo_sepolia
@@ -35,14 +36,13 @@ on:
             - eth
             - eth_sepolia
             - filecoin
-            - garnet
+            - fuse
             - gnosis
             - gnosis_chiado
             - hpp
             - immutable
             - mega_eth
             - multichain
-            - neon_devnet
             - numine
             - optimism
             - optimism_sepolia
@@ -50,18 +50,15 @@ on:
             - rootstock
             - rootstock_testnet
             - robinhood
-            - scroll_sepolia
             - shibarium
             - stability_testnet
             - staging
             - staging_multichain
             - tac
             - tac_spb
-            - zetachain
-            - zetachain_testnet
+            - unichain_sepolia
             - zilliqa
             - zksync
-            - zora
             # presets:end
 
 permissions:

@@ -5,13 +5,12 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "vite build --logLevel error",
+    "build:json-configs": "vite build --mode json-configs --logLevel error",
     "validate": "node ./dist/index.js",
-    "test": "./test.sh"
+    "validate:json-configs": "node ./dist/json-configs-cli.js"
   },
   "devDependencies": {
-    "dotenv-cli": "^7.4.4",
-    "typescript": "7.0.2",
-    "vite": "6.4.3",
-    "yup": "^1.7.1"
+    "vite": "8.4.0",
+    "valibot": "1.5.0"
   }
 }

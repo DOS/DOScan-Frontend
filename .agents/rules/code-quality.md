@@ -7,15 +7,12 @@ alwaysApply: false
 ---
 # Code Quality
 
-We use ESLint, cSpell and Typescript to maintain code quality and consistency across the project.
-In order to check code quality run the following commands:
-```bash
-pnpm lint:eslint:fix
-pnpm lint:tsc
-pnpm lint:cspell
-```
+> **Frozen copy.** The general part of this rule has moved to the home repo, `blockscout/frontend-home`,
+> where it is `.agents/rules/code-quality.md`. Edit it there, not here: see
+> [Frozen copies](../README.md#frozen-copies).
 
-Moreover, please find below the general sense rules that linters do not cover.
+The lint commands, the quality gates and what this repo adds to the rule or does differently are in
+`./code-quality-local.md`, which wins where the two disagree.
 
 ## Code Style and Structure
 
@@ -37,16 +34,16 @@ const useWidgets = () => { ... };
 const useAddress3rdPartyWidgets = () => { ... };
 ```
 
-This applies to hooks, components, functions, and variables alike..
+This applies to hooks, components, functions, and variables alike.
 
 ## Specific rules
 
 ### Magic numbers
 
-Extract magic numbers into named `UPPER_SNAKE_CASE` constants, placed above the component or function that uses them. This makes intent clear and avoids silent duplication.
+Name a literal only when a reader would still ask why this value. The name is `UPPER_SNAKE_CASE`, sits above the component or function, and carries a domain rule the surrounding identifiers do not: a limit, threshold, interval, or similar choice.
 
 ```ts
-// BAD
+// BAD: 4 is a product limit with no name
 const visibleItems = items.slice(0, 4);
 
 // GOOD
@@ -54,27 +51,29 @@ const MAX_VISIBLE_ITEMS = 4;
 const visibleItems = items.slice(0, MAX_VISIBLE_ITEMS);
 ```
 
-The same applies to magic strings used as discriminators, keys, or thresholds. In tests, unexplained magic values should also be extracted into named constants so their meaning is clear.
-
-#### Shared unit constants
-
-`src/toolkit/utils/consts.ts` already defines unit constants: `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `YEAR` (milliseconds), `Kb`, `Mb` (bytes), and the BigNumber `ZERO`. Never define local equivalents (e.g. `MS_IN_SECOND = 1_000`) or use raw duration literals — import from there and compose.
+Leave the literal when it is the meaning. A constant that restates the value, a nearby identifier, or a universal convention is noise. `1` is the first page, `0` is the first index, a URL is a URL.
 
 ```ts
-// BAD
-const REFETCH_INTERVAL = 2_000;
-setTimeout(handleTimeout, 5 * 60 * 1_000);
+// BAD: the name restates href and page
+const URL = 'https://example.com';
+const link = <a href={ URL }/>;
+
+const FIRST_PAGE = 1;
+if (page !== FIRST_PAGE) return null;
 
 // GOOD
-import { SECOND, MINUTE } from 'src/toolkit/utils/consts';
+const link = <a href="https://example.com"/>;
 
-const REFETCH_INTERVAL = 2 * SECOND;
-setTimeout(handleTimeout, 5 * MINUTE);
+if (page !== 1) return null;
 ```
+
+Apply the same test to strings used as discriminators, keys, or thresholds, and to values in tests. CSS-style props (margin, padding, font weight, color) are already named by the prop.
+
+If the same unexplained value must stay in sync at more than one call site, one constant is the share point.
 
 ### Static empty defaults
 
-Never define empty arrays or objects inline as default values — a new reference is created on every render, causing unnecessary re-renders or stale hook dependencies.
+In React code, never define empty arrays or objects inline as default values — a new reference is created on every render, causing unnecessary re-renders or stale hook dependencies.
 
 ```ts
 // BAD
@@ -89,7 +88,7 @@ Define the constant outside the component or hook.
 
 ### useMemo for derived arrays
 
-Wrap `.filter()`, `.map()`, or `.reduce()` results in `useMemo` when the result is passed as a prop or used as a hook dependency. Without memoisation, a new array reference is produced on every render.
+In React code, wrap `.filter()`, `.map()`, or `.reduce()` results in `useMemo` when the result is passed as a prop or used as a hook dependency. Without memoisation, a new array reference is produced on every render.
 
 ```ts
 // BAD
@@ -130,39 +129,70 @@ const STREAK_IMAGES: Record<number, string> = {
 
 ### Prefer es-toolkit utilities
 
-Before writing custom utility logic (clamping, deep cloning, grouping, etc.), check whether `es-toolkit` already provides it. Prefer the library function over a manual implementation. Documentation: https://es-toolkit.dev/llms-full.txt
+`es-toolkit` is the utility library of every frontend repository. Before writing custom utility logic (clamping, deep cloning, grouping, etc.), check whether `es-toolkit` already provides it. Prefer the library function over a manual implementation. Documentation: https://es-toolkit.dev/llms-full.txt
+
+Use no other utility library, `lodash` included. If the repository does not depend on `es-toolkit` yet, raise adding it with the developer before you write the utility by hand.
 
 ### Comments
 
-Comment the *why*, not the *what*. The code already shows what it does; a good comment explains what the
-code can't — the rationale, a non-obvious constraint, a gotcha, a link to the issue or spec that motivated
-it.
+**Do not write comments. Never. Period.**
+Prefer a name or a structure change that makes the comment unnecessary.
 
-Never write *diff-narration* comments — what the code replaces, what it used to do, what behavior it
-preserves. That belongs in the commit message and the PR, not in the source, where it goes stale the moment
-the next change lands.
+The ban has exactly three exceptions: the why-comment, the header comment and the source pointer.
+
+Never write *diff-narration* (what this change replaces). That belongs in the commit and the PR. Test: if the comment would confuse someone who never saw the previous file, delete it.
+
+Do not write JSDoc (`/** */`). The one exception is a single-line `/** @type … */` in a JavaScript file, which TypeScript reads as the declared type. A header comment is an ordinary comment like any other. Do not rewrite comments you did not have to touch. Delete commented-out code; git keeps it. TODOs only with an issue or a concrete follow-up.
+
+#### Why-comments
+
+A why-comment explains *why* the obvious code is wrong — a quirk, workaround, or invariant git cannot show — optionally with a link to the issue. Required mechanical comments (`eslint-disable`, unavoidable double-cast) still explain *why*, in their own sections.
 
 ```ts
-// BAD — narrates the change and restates the obvious
-// Replaces the old useEffect approach; now we memoize the filtered list
+// BAD — narrates the change and restates the next line
+// Replaces the old useEffect; memoize the filtered list
 const active = useMemo(() => items.filter(isActive), [ items ]);
 
-// GOOD — explains the non-obvious why
-// Memoized because <VirtualList> bails out of re-rendering on referential equality of `items`.
-const active = useMemo(() => items.filter(isActive), [ items ]);
+// GOOD — why the obvious approach fails
+// Firefox: drag outside the window swallows mouse events until re-entry; see onMouseLeave().
+const onMouseMove = useCallback(() => {}, [ ]);
 ```
 
-Quick test: if a comment would confuse a reader who never saw the previous version of the file, it is
-diff-narration — delete it. If it still helps that reader understand a decision, keep it.
+#### Header comments
 
-### Commented-out code
+A header comment tells a **caller** what the name and the signature cannot.
 
-Remove commented-out code blocks. The git history preserves anything that might be needed later. TODOs are acceptable only when paired with a clear follow-up plan or issue reference.
+An export whose name and signature tell the caller everything gets no header comment. This is the usual case.
 
-### Links
+**The locality test.** A header comment states only what can become false through an edit to the same file. A statement about the file's own contract breaks in the diff that edits the file, so the author sees it. A statement about another file breaks through an edit elsewhere, and nobody sees it. Examples of the test:
 
-When links to **application pages** are constructed, verify that `nextjs-routes` or `src/shared/router/routes` utilities are used instead of string concatenation or template literals. The full list of application routes is available in `src/shared/router/nextjs-routes.d.ts`.
+| Allowed | Not allowed |
+| --- | --- |
+| When the module applies, and when it does not | What the name, the types or the parameters already say |
+| What the caller must do around the call: the order of calls, what a required argument means, a requirement on the calling file such as its name or its test project | A walk through the implementation |
+| What the call changes outside its return value, and what undoes it | Who calls it today, or how it used to work |
+| What the module does that the obvious alternative cannot | How another module or the subsystem works |
+| A bare pointer to that alternative, or to the area's `CONTEXT.md` | What the alternative does, or what the `CONTEXT.md` says |
+| A call sample, under the test below | A call sample that fails the test below |
 
-### Date and time
+**Which modules.** A header comment is allowed only on a module that is imported from outside its own directory: a shared util, a test helper, a setup file, a script. A component or a page gets none.
 
-Render all dates and times through the shared `Time` or `TimeWithTooltip` components. Do not format timestamps inline.
+**Placement.** Write at most one header comment per exported declaration, above it. Write at most one more at the top of the file, for a contract of the module as a whole.
+
+**Pointers.** A header comment may name an alternative module or the area's `CONTEXT.md` as a bare pointer. It does not describe what that file does.
+
+**The call-sample test.** A sample stays only when a reader holding the prose and the signature would still get the call wrong: the setup spans several statements whose order matters, or it goes through a mock factory or a dynamic import. A single call with plain arguments needs none. A sample that repeats a sentence above it is deleted, or the sentence is.
+
+#### Source pointers
+
+A source pointer names where code, types, data or a format came from. It is one line, labeled with what the source is. It names the source; it does not retell it.
+
+```ts
+// BAD — an unlabeled link, and a retelling of the source
+// https://eips.ethereum.org/EIPS/eip-6963
+// A wallet announces itself with an `eip6963:announceProvider` event that carries its info and provider.
+
+// GOOD
+// The EIP-6963 spec - https://eips.ethereum.org/EIPS/eip-6963
+// The types source - node_modules/@wagmi/core/src/connectors/injected.ts
+```

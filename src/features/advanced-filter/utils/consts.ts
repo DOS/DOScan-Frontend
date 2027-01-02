@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-Blockscout
 
 import type { AdvancedFilterParams } from '../types/api';
-import type { TxTableColumn } from '../types/client';
+import type { ColumnsIds, TxTableColumn } from '../types/client';
+import type { ColumnStates } from 'src/shared/lists/columns/types';
+import type { ChainConfig } from 'src/slices/token/types/client';
 
-import { toTokenModel } from 'src/slices/token/utils/model';
-
-import config from 'src/config';
+import { isTokenMultiplierEnabled } from 'src/slices/token/utils/ui-multiplier';
 
 export const TABLE_COLUMNS: Array<TxTableColumn> = [
   {
@@ -44,6 +44,13 @@ export const TABLE_COLUMNS: Array<TxTableColumn> = [
     width: '160px',
   },
   {
+    id: 'multiplier',
+    name: 'Multiplier',
+    width: '90px',
+    isNumeric: true,
+    noFilter: true,
+  },
+  {
     id: 'amount',
     name: 'Amount',
     isNumeric: true,
@@ -62,13 +69,25 @@ export const TABLE_COLUMNS: Array<TxTableColumn> = [
   },
 ] as const;
 
-export const NATIVE_TOKEN = toTokenModel({
-  name: config.chain.currency.name || '',
-  icon_url: '',
-  symbol: config.chain.currency.symbol || '',
-  address_hash: 'native',
-  type: 'ERC-20',
-});
+export function getColumnStates(chainConfig?: ChainConfig): ColumnStates<ColumnsIds> {
+  return {
+    tx_hash: 'on',
+    type: 'on',
+    method: 'on',
+    age: 'on',
+    from: 'on',
+    or_and: 'on',
+    to: 'on',
+    multiplier: isTokenMultiplierEnabled(chainConfig) ? 'on' : 'unavailable',
+    amount: 'on',
+    asset: 'on',
+    fee: 'on',
+  };
+}
+
+export const NATIVE_TOKEN_ADDRESS_HASH = 'native';
+
+export const POPULAR_TOKENS_COUNT = '7';
 
 export const FILTER_PARAM_NAMES: Record<keyof AdvancedFilterParams, string> = {
   // we don't show address_relation as filter tag

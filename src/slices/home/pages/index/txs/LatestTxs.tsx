@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Blockscout
 
 import { Box, Flex, Text } from '@chakra-ui/react';
-import { route } from 'nextjs-routes';
 import React from 'react';
 
 import useApiQuery from 'src/api/hooks/useApiQuery';
@@ -11,20 +10,16 @@ import { AddressHighlightProvider } from 'src/slices/address/contexts/address-hi
 import useNewTxsSocket from 'src/slices/tx/hooks/useTxsSocketTypeAll';
 import { TX } from 'src/slices/tx/stubs/tx';
 
-import config from 'src/config';
-import useIsMobile from 'src/shared/hooks/useIsMobile';
+import { route } from 'src/shared/router/routes';
 
 import { Link } from 'src/toolkit/chakra/link';
+import { TableBody, TableContainerScrollable, TableRoot } from 'src/toolkit/chakra/table';
 
 import LatestTxsDegraded from './LatestTxsDegraded';
-import LatestTxsItem from './LatestTxsItem';
-import LatestTxsItemMobile from './LatestTxsItemMobile';
-
-const zetachainFeature = config.features.zetachain;
+import LatestTxsItem, { LATEST_TXS_TABLE_MIN_WIDTH } from './LatestTxsItem';
 
 const LatestTxs = () => {
-  const isMobile = useIsMobile();
-  const txsCount = isMobile ? 2 : 5;
+  const txsCount = 5;
   const { data, isPlaceholderData, isError } = useApiQuery('core:homepage_txs', {
     queryOptions: {
       placeholderData: Array(txsCount).fill(TX),
@@ -38,28 +33,32 @@ const LatestTxs = () => {
   }
 
   if (data) {
-    const txsUrl = route({ pathname: `/txs`, query: zetachainFeature.isEnabled ? { tab: 'evm' } : undefined });
+    const txsUrl = route({ pathname: `/txs` });
     return (
       <>
-        <SocketNewItemsNotice borderBottomRadius={ 0 } url={ txsUrl } num={ num } showErrorAlert={ showErrorAlert } isLoading={ isPlaceholderData }/>
-        <Box mb={ 3 } display={{ base: 'block', lg: 'none' }} textStyle="sm">
-          { data.slice(0, txsCount).map(((tx, index) => (
-            <LatestTxsItemMobile
-              key={ tx.hash + (isPlaceholderData ? index : '') }
-              tx={ tx }
-              isLoading={ isPlaceholderData }
-            />
-          ))) }
-        </Box>
         <AddressHighlightProvider>
-          <Box mb={ 3 } display={{ base: 'none', lg: 'block' }} textStyle="sm">
-            { data.slice(0, txsCount).map(((tx, index) => (
-              <LatestTxsItem
-                key={ tx.hash + (isPlaceholderData ? index : '') }
-                tx={ tx }
+          <Box mb={ 3 } textStyle="sm">
+            <TableContainerScrollable>
+              <SocketNewItemsNotice
+                borderBottomRadius={ 0 }
+                minW={ LATEST_TXS_TABLE_MIN_WIDTH }
+                url={ txsUrl }
+                num={ num }
+                showErrorAlert={ showErrorAlert }
                 isLoading={ isPlaceholderData }
               />
-            ))) }
+              <TableRoot minW={ LATEST_TXS_TABLE_MIN_WIDTH }>
+                <TableBody>
+                  { data.slice(0, txsCount).map(((tx, index) => (
+                    <LatestTxsItem
+                      key={ tx.hash + (isPlaceholderData ? index : '') }
+                      tx={ tx }
+                      isLoading={ isPlaceholderData }
+                    />
+                  ))) }
+                </TableBody>
+              </TableRoot>
+            </TableContainerScrollable>
           </Box>
         </AddressHighlightProvider>
         <Flex justifyContent="center">
